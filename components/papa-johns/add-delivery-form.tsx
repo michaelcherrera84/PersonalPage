@@ -34,7 +34,7 @@ export default function AddDeliveryForm() {
             setCcTip("");
             setCashPayment("");
             setRating(null);
-            setLocation("");
+            setLocation(null);
         } else {
             alert(response.message);
 
