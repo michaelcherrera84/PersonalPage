@@ -1,12 +1,12 @@
 "use client";
 
-import { DataGrid, GridEditInputCell, type GridColDef } from "@mui/x-data-grid";
+import { DataGrid, type GridColDef } from "@mui/x-data-grid";
 import Paper from "@mui/material/Paper";
 import type { Shift } from "@/db/schema";
 import { updateShiftAction } from "@/lib/actions/papa-johns/shift-actions";
 import { Button, ButtonGroup, Typography } from "@mui/material";
 import { useState } from "react";
-import { DateFilter, getDateRange, toLocalDateTimeString } from "@/lib/utils/date-utils";
+import { DateFilter, getDateRange } from "@/lib/utils/date-utils";
 import { currencyFormatter } from "@/lib/utils/currency-utils";
 import { DateTimeEditCell } from "@/components/date-time-edit-cell"
 
@@ -285,6 +285,13 @@ export default function ShiftDataGrid({ rows }: { rows: Shift[] }) {
                     >
                         This Month
                     </Button>
+
+                    <Button
+                        variant={activeFilter === "lastMonth" ? "contained" : "outlined"}
+                        onClick={() => setActiveFilter("lastMonth")}
+                    >
+                        Last Month
+                    </Button>
                 </ButtonGroup>
             </div>
             <div className="sm:hidden m-4 flex justify-around gap-2 flex-wrap">
@@ -322,6 +329,13 @@ export default function ShiftDataGrid({ rows }: { rows: Shift[] }) {
                     sx={{ color: activeFilter == "month" ? "primary" : "primary.main" }}
                 >
                     This Month
+                </Typography>
+                <Typography
+                    onClick={() => setActiveFilter("lastMonth")}
+                    className="cursor-pointer hover:underline text-nowrap"
+                    sx={{ color: activeFilter == "lastMonth" ? "primary" : "primary.main" }}
+                >
+                    Last Month
                 </Typography>
             </div>
             <Paper className="m-2 md:m-8">

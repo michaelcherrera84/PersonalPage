@@ -1,4 +1,4 @@
-export type DateFilter = "today" | "week" | "payPeriod" | "lastPayPeriod" | "month";
+export type DateFilter = "today" | "week" | "payPeriod" | "lastPayPeriod" | "month" | "lastMonth";
 
 // Pay periods are 14 days, beginning October 1, 2026.
 const anchor = new Date(2026, 9, 1);
@@ -17,6 +17,13 @@ export function getDateRange(filter: DateFilter, now: Date) {
         return {
             start: new Date(now.getFullYear(), now.getMonth(), 1),
             end: new Date(now.getFullYear(), now.getMonth() + 1, 1),
+        };
+    }
+
+    if (filter === "lastMonth") {
+        return {
+            start: new Date(now.getFullYear(), now.getMonth() - 1, 1),
+            end: new Date(now.getFullYear(), now.getMonth(), 1),
         };
     }
 
