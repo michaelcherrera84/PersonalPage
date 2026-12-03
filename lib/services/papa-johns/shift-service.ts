@@ -59,10 +59,9 @@ export async function getAllShiftsService() {
 /** Returns shift summaries for the current week and current pay period */
 export async function getDashboardSummaryService() {
     const shifts = await getAllShiftsService();
-    const now = new Date();
 
-    const week = getDateRange("week", now);
-    const payPeriod = getDateRange("payPeriod", now);
+    const week = getDateRange("week");
+    const payPeriod = getDateRange("payPeriod");
 
     return {
         week: summarizeShifts(shifts, week.start, week.end),
