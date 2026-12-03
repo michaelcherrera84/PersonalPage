@@ -3,12 +3,17 @@
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
 import Paper from "@mui/material/Paper";
 import type { Shift } from "@/db/schema";
+import { Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import { updateShiftAction } from "@/lib/actions/papa-johns/shift-actions";
-import { Button, ButtonGroup, Typography } from "@mui/material";
+import { Button, ButtonGroup, Typography, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import { useState } from "react";
 import { DateFilter, getDateRange } from "@/lib/utils/date-utils";
 import { currencyFormatter } from "@/lib/utils/currency-utils";
-import { DateTimeEditCell } from "@/components/date-time-edit-cell"
+import { DateTimeEditCell } from "@/components/date-time-edit-cell";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 
 type EditableShift = Omit<
     Shift,
@@ -196,9 +201,14 @@ function calculateTotals(rows: Shift[]) {
 export default function ShiftDataGrid({ rows }: { rows: Shift[] }) {
     const [activeFilter, setActiveFilter] = useState<DateFilter>("week");
     const [allRows, setAllRows] = useState(rows);
-    const [now] = useState(() => new Date());
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [customStart, setCustomStart] = useState<Dayjs | null>(null);
+    const [customEnd, setCustomEnd] = useState<Dayjs | null>(null);
 
-    const { start, end } = getDateRange(activeFilter, now);
+    const { start, end } = getDateRange(
+        activeFilter,
+        activeFilter === "custom" && customStart && customEnd ? [customStart, customEnd] : undefined,
+    );
 
     const filteredRows = allRows.filter((row) => row.start >= start && row.start < end);
 
@@ -247,95 +257,111 @@ export default function ShiftDataGrid({ rows }: { rows: Shift[] }) {
         alert(error.message);
     }
 
+    /** Handles the selection of a date range filter. */
+    function handleDateRangeSelection(filter: DateFilter) {
+        setActiveFilter(filter);
+
+        if (filter !== "custom") {
+            setCustomStart(null);
+            setCustomEnd(null);
+        }
+
+        setShowDatePicker(false);
+    }
+
     return (
         <div className="mt-8">
             <div className="hidden sm:block">
                 <ButtonGroup variant="outlined" className="m-0 md:ml-8">
                     <Button
                         variant={activeFilter === "today" ? "contained" : "outlined"}
-                        onClick={() => setActiveFilter("today")}
+                        onClick={() => handleDateRangeSelection("today")}
                     >
                         Today
                     </Button>
 
                     <Button
                         variant={activeFilter === "week" ? "contained" : "outlined"}
-                        onClick={() => setActiveFilter("week")}
+                        onClick={() => handleDateRangeSelection("week")}
                     >
                         This Week
                     </Button>
 
                     <Button
                         variant={activeFilter === "payPeriod" ? "contained" : "outlined"}
-                        onClick={() => setActiveFilter("payPeriod")}
+                        onClick={() => handleDateRangeSelection("payPeriod")}
                     >
                         This Pay Period
                     </Button>
 
                     <Button
                         variant={activeFilter === "lastPayPeriod" ? "contained" : "outlined"}
-                        onClick={() => setActiveFilter("lastPayPeriod")}
+                        onClick={() => handleDateRangeSelection("lastPayPeriod")}
                     >
                         Last Pay Period
                     </Button>
 
                     <Button
                         variant={activeFilter === "month" ? "contained" : "outlined"}
-                        onClick={() => setActiveFilter("month")}
+                        onClick={() => handleDateRangeSelection("month")}
                     >
                         This Month
                     </Button>
 
                     <Button
-                        variant={activeFilter === "lastMonth" ? "contained" : "outlined"}
-                        onClick={() => setActiveFilter("lastMonth")}
+                        variant={activeFilter === "custom" ? "contained" : "outlined"}
+                        onClick={() => setShowDatePicker(true)}
                     >
-                        Last Month
+                        {!(customStart && customEnd)
+                            ? "Custom"
+                            : `${customStart.format("M/D/YYYY")} - ${customEnd.format("M/D/YYYY")}`}
                     </Button>
                 </ButtonGroup>
             </div>
             <div className="sm:hidden m-4 flex justify-around gap-2 flex-wrap">
                 <Typography
-                    onClick={() => setActiveFilter("today")}
+                    onClick={() => handleDateRangeSelection("today")}
                     className="cursor-pointer hover:underline text-nowrap"
                     sx={{ color: activeFilter == "today" ? "primary" : "primary.main" }}
                 >
                     Today
                 </Typography>
                 <Typography
-                    onClick={() => setActiveFilter("week")}
+                    onClick={() => handleDateRangeSelection("week")}
                     className="cursor-pointer hover:underline text-nowrap"
                     sx={{ color: activeFilter == "week" ? "primary" : "primary.main" }}
                 >
                     This Week
                 </Typography>
                 <Typography
-                    onClick={() => setActiveFilter("payPeriod")}
+                    onClick={() => handleDateRangeSelection("payPeriod")}
                     className="cursor-pointer hover:underline text-nowrap"
                     sx={{ color: activeFilter == "payPeriod" ? "primary" : "primary.main" }}
                 >
                     This Pay Period
                 </Typography>
                 <Typography
-                    onClick={() => setActiveFilter("lastPayPeriod")}
+                    onClick={() => handleDateRangeSelection("lastPayPeriod")}
                     className="cursor-pointer hover:underline text-nowrap"
                     sx={{ color: activeFilter == "lastPayPeriod" ? "primary" : "primary.main" }}
                 >
                     Last Pay Period
                 </Typography>
                 <Typography
-                    onClick={() => setActiveFilter("month")}
+                    onClick={() => handleDateRangeSelection("month")}
                     className="cursor-pointer hover:underline text-nowrap"
                     sx={{ color: activeFilter == "month" ? "primary" : "primary.main" }}
                 >
                     This Month
                 </Typography>
                 <Typography
-                    onClick={() => setActiveFilter("lastMonth")}
+                    onClick={() => setShowDatePicker(true)}
                     className="cursor-pointer hover:underline text-nowrap"
-                    sx={{ color: activeFilter == "lastMonth" ? "primary" : "primary.main" }}
+                    sx={{ color: activeFilter == "custom" ? "primary" : "primary.main" }}
                 >
-                    Last Month
+                    {!(customStart && customEnd)
+                        ? "Custom"
+                        : `${customStart.format("M/D/YYYY")} - ${customEnd.format("M/D/YYYY")}`}
                 </Typography>
             </div>
             <Paper className="m-2 md:m-8">
@@ -440,6 +466,24 @@ export default function ShiftDataGrid({ rows }: { rows: Shift[] }) {
                     )}
                 </div>
             </Paper>
+            <Dialog open={showDatePicker} onClose={() => setShowDatePicker(false)}>
+                <DialogTitle>Custom Date Range</DialogTitle>
+                <DialogContent>
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <div className="flex gap-2 p-2">
+                            <DatePicker
+                                label="Start"
+                                value={customStart}
+                                onChange={(newValue) => setCustomStart(newValue)}
+                            />
+                            <DatePicker label="End" value={customEnd} onChange={(newValue) => setCustomEnd(newValue)} />
+                        </div>
+                    </LocalizationProvider>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => handleDateRangeSelection("custom")}>Done</Button>
+                </DialogActions>
+            </Dialog>
         </div>
     );
 }

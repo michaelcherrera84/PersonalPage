@@ -1,10 +1,21 @@
-export type DateFilter = "today" | "week" | "payPeriod" | "lastPayPeriod" | "month" | "lastMonth";
+import { Dayjs } from "dayjs";
+
+export type DateFilter = "today" | "week" | "payPeriod" | "lastPayPeriod" | "month" | "custom";
 
 // Pay periods are 14 days, beginning October 1, 2026.
 const anchor = new Date(2026, 9, 1);
 
 /** Returns the half-open date interval represented by the selected history filter. */
-export function getDateRange(filter: DateFilter, now: Date) {
+export function getDateRange(filter: DateFilter, custom?: Dayjs[]) {
+    const now = new Date();
+
+    if (filter === "custom" && custom) {
+        const start = custom[0].toDate()
+        const end = custom[1].toDate()
+
+        return { start, end }
+    }
+
     if (filter === "today") {
         const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const end = new Date(start);
@@ -17,13 +28,6 @@ export function getDateRange(filter: DateFilter, now: Date) {
         return {
             start: new Date(now.getFullYear(), now.getMonth(), 1),
             end: new Date(now.getFullYear(), now.getMonth() + 1, 1),
-        };
-    }
-
-    if (filter === "lastMonth") {
-        return {
-            start: new Date(now.getFullYear(), now.getMonth() - 1, 1),
-            end: new Date(now.getFullYear(), now.getMonth(), 1),
         };
     }
 
