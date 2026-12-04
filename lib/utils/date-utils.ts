@@ -9,11 +9,11 @@ const anchor = new Date(2026, 9, 1);
 export function getDateRange(filter: DateFilter, custom?: Dayjs[]) {
     const now = new Date();
 
-    if (filter === "custom" && custom) {
-        const start = custom[0].toDate()
-        const end = custom[1].toDate()
+    if (filter === "custom" && custom?.[0] && custom?.[1]) {
+        const start = custom[0].startOf("day").toDate();
+        const endExclusive = custom[1].add(1, "day").startOf("day").toDate();
 
-        return { start, end }
+        return { start, end: endExclusive };
     }
 
     if (filter === "today") {
