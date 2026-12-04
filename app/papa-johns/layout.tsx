@@ -14,7 +14,7 @@ export default function PapaJohnsLayout({ children }: { children: React.ReactNod
         },
         {
             label: "Shift Data",
-            href: "papa-johns/shift-data"
+            href: "/papa-johns/shift-data"
         }
     ]
     return (
