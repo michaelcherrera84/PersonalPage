@@ -145,7 +145,7 @@ export async function endShiftAction(
         // Todo: replace hardcoded values with a settings table.
         const driverInStorePay = storeHrs === null ? null : storeHrs * 8;
         const onRoadPay = roadHrs === null ? null : roadHrs * 5.50;
-        const mileage = miles === null ? null : miles * 0.45;
+        const mileage = miles === null ? null : Math.floor(miles * 0.45 * 100) / 100;
         const mileageCost = miles === null ? null : miles * 0.76;
 
         // Update shift
