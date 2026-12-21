@@ -86,6 +86,7 @@ const columns: GridColDef[] = [
 /** Renders editable delivery records for the selected shift. */
 export default function ShiftDeliveriesDataGrid({ rows }: { rows: Delivery[] }) {
     const [allRows, setAllRows] = useState(rows);
+    const [updating, setUpdating] = useState(false);
 
     /** Converts editable grid values to finite numbers, mapping blanks to null. */
     function toNumberOrNull(value: unknown): number | null {
@@ -100,6 +101,8 @@ export default function ShiftDeliveriesDataGrid({ rows }: { rows: Delivery[] }) 
 
     /** Normalizes and saves an edited delivery, then updates the local grid data. */
     async function processDeliveryUpdate(updatedRow: EditableDelivery) {
+        setUpdating(true);
+
         const parsedRow: Delivery = {
             ...updatedRow,
             cashTip: toNumberOrNull(updatedRow.cashTip),
@@ -117,6 +120,8 @@ export default function ShiftDeliveriesDataGrid({ rows }: { rows: Delivery[] }) 
 
         setAllRows((currentRows) => currentRows.map((row) => (row.id === parsedRow.id ? parsedRow : row)));
 
+        setUpdating(false);
+
         return parsedRow;
     }
 
@@ -128,7 +133,9 @@ export default function ShiftDeliveriesDataGrid({ rows }: { rows: Delivery[] }) 
 
     return (
         <div className="mt-8">
-            <Button variant="contained" href="/papa-johns/current-shift" className="ml-2 md:md-8">Back</Button>
+            <Button variant="contained" href="/papa-johns/current-shift" className="ml-2 md:md-8" disabled={updating}>
+                Back
+            </Button>
             <Paper className="m-2 md:m-8">
                 <DataGrid
                     rows={allRows}
