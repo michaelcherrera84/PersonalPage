@@ -178,3 +178,88 @@ export async function endShiftAction(
         };
     }
 }
+
+/**
+ * Recalculates shift totals using manually entered hours and mileage.
+ * Unlike endShiftAction, this does not modify the shift's end time.
+ */
+export async function calculateShiftAction(
+    data: Shift,
+    formData: FormData
+): Promise<ActionResponse<Shift>> {
+    const user = await verifySession();
+
+    if (!user) {
+        return {
+            success: false,
+            message: "You must be logged in to perform this action.",
+        };
+    }
+
+    try {
+        const deliveries = await getDeliveriesByShiftId(data.id);
+
+        const storeHrs = getOptionalNumber(formData, "storeHrs");
+        const roadHrs = getOptionalNumber(formData, "roadHrs");
+        const miles = getOptionalNumber(formData, "miles");
+
+        const cashTipsEntered = deliveries
+            .map(delivery => delivery.cashTip)
+            .filter((tip): tip is number => tip !== null && tip !== undefined);
+
+        const ccTipsEntered = deliveries
+            .map(delivery => delivery.ccTip)
+            .filter((tip): tip is number => tip !== null && tip !== undefined);
+
+        const cashTips = cashTipsEntered.length
+            ? cashTipsEntered.reduce((sum, tip) => sum + tip, 0)
+            : null;
+
+        const ccTips = ccTipsEntered.length
+            ? ccTipsEntered.reduce((sum, tip) => sum + tip, 0)
+            : null;
+
+        const ratedDeliveries = deliveries.filter(
+            delivery => delivery.rating !== null && delivery.rating !== undefined
+        );
+
+        const averageRating = ratedDeliveries.length
+            ? ratedDeliveries.reduce(
+                (total, delivery) => total + delivery.rating!,
+                0
+            ) / ratedDeliveries.length
+            : null;
+
+        const driverInStorePay = storeHrs === null ? null : storeHrs * 8;
+        const onRoadPay = roadHrs === null ? null : roadHrs * 5.50;
+        const mileage = miles === null ? null : Math.floor(miles * 0.45 * 100) / 100;
+        const mileageCost = miles === null ? null : miles * 0.76;
+
+        data.storeHrs = storeHrs;
+        data.roadHrs = roadHrs;
+        data.miles = miles;
+        data.cashTips = cashTips;
+        data.ccTips = ccTips;
+        data.averageRating = averageRating;
+        data.driverInStorePay = driverInStorePay;
+        data.onRoadPay = onRoadPay;
+        data.mileage = mileage;
+        data.mileageCost = mileageCost;
+
+        const shift = await updateShiftService(data);
+
+        revalidatePath("/papa-johns");
+
+        return {
+            success: true,
+            data: shift,
+            message: "Shift calculations updated successfully.",
+        };
+
+    } catch (error) {
+        return {
+            success: false,
+            message: `Failed to calculate shift${error instanceof Error ? `: ${error.message}` : ""}`,
+        };
+    }
+}

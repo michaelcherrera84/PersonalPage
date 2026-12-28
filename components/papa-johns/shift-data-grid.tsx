@@ -1,10 +1,9 @@
 "use client";
 
-import { DataGrid, type GridColDef } from "@mui/x-data-grid";
+import { DataGrid, GridActionsCellItem, type GridColDef } from "@mui/x-data-grid";
 import Paper from "@mui/material/Paper";
 import type { Shift } from "@/db/schema";
 import { Dayjs } from "dayjs";
-import dayjs from "dayjs";
 import { updateShiftAction } from "@/lib/actions/papa-johns/shift-actions";
 import { Button, ButtonGroup, Typography, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import { useState } from "react";
@@ -14,6 +13,10 @@ import { DateTimeEditCell } from "@/components/date-time-edit-cell";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import CalculateIcon from "@mui/icons-material/Calculate";
+import TextField from "@mui/material/TextField";
+import type { SubmitEvent } from "react";
+import { calculateShiftAction } from "@/lib/actions/papa-johns/shift-actions";
 
 type EditableShift = Omit<
     Shift,
@@ -46,122 +49,6 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
     hour12: false,
     timeZone: "America/Chicago",
 });
-
-const columns: GridColDef[] = [
-    {
-        field: "start",
-        headerName: "Start",
-        headerAlign: "center",
-        width: 130,
-        editable: true,
-        valueFormatter: (value) => (value ? dateFormatter.format(value) : ""),
-        renderEditCell: (params) => <DateTimeEditCell {...params} />,
-    },
-    {
-        field: "end",
-        headerName: "End",
-        headerAlign: "center",
-        width: 180,
-        editable: true,
-        valueFormatter: (value) => (value ? dateFormatter.format(value) : ""),
-        renderEditCell: (params) => <DateTimeEditCell {...params} />,
-    },
-    {
-        field: "storeHrs",
-        headerName: "Store Hours",
-        headerAlign: "center",
-        type: "number",
-        width: 120,
-        editable: true,
-        align: "right",
-    },
-    {
-        field: "roadHrs",
-        headerName: "Road Hours",
-        headerAlign: "center",
-        type: "number",
-        width: 120,
-        editable: true,
-        align: "right",
-    },
-    {
-        field: "miles",
-        headerName: "Miles",
-        headerAlign: "center",
-        type: "number",
-        width: 100,
-        editable: true,
-        align: "right",
-    },
-    {
-        field: "driverInStorePay",
-        headerName: "In-Store Pay",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-        valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
-    },
-    {
-        field: "onRoadPay",
-        headerName: "On-Road Pay",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-        valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
-    },
-    {
-        field: "mileage",
-        headerName: "Mileage Pay",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-        valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
-    },
-    {
-        field: "cashTips",
-        headerName: "Cash Tips",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-        valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
-    },
-    {
-        field: "ccTips",
-        headerName: "CC Tips",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-        valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
-    },
-    {
-        field: "mileageCost",
-        headerName: "Mileage Cost",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-        valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
-    },
-    {
-        field: "averageRating",
-        headerName: "Average Rating",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        align: "right",
-    },
-];
 
 /** Totals the selected shifts and derives combined earnings and earnings per hour. */
 function calculateTotals(rows: Shift[]) {
@@ -199,11 +86,147 @@ function calculateTotals(rows: Shift[]) {
 
 /** Renders editable shift history, date filters, and totals for the filtered shifts. */
 export default function ShiftDataGrid({ rows }: { rows: Shift[] }) {
+    const columns: GridColDef[] = [
+        {
+            field: "start",
+            headerName: "Start",
+            headerAlign: "center",
+            width: 130,
+            editable: true,
+            valueFormatter: (value) => (value ? dateFormatter.format(value) : ""),
+            renderEditCell: (params) => <DateTimeEditCell {...params} />,
+        },
+        {
+            field: "end",
+            headerName: "End",
+            headerAlign: "center",
+            width: 180,
+            editable: true,
+            valueFormatter: (value) => (value ? dateFormatter.format(value) : ""),
+            renderEditCell: (params) => <DateTimeEditCell {...params} />,
+        },
+        {
+            field: "storeHrs",
+            headerName: "Store Hours",
+            headerAlign: "center",
+            type: "number",
+            width: 120,
+            editable: true,
+            align: "right",
+        },
+        {
+            field: "roadHrs",
+            headerName: "Road Hours",
+            headerAlign: "center",
+            type: "number",
+            width: 120,
+            editable: true,
+            align: "right",
+        },
+        {
+            field: "miles",
+            headerName: "Miles",
+            headerAlign: "center",
+            type: "number",
+            width: 100,
+            editable: true,
+            align: "right",
+        },
+        {
+            field: "driverInStorePay",
+            headerName: "In-Store Pay",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+            valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
+        },
+        {
+            field: "onRoadPay",
+            headerName: "On-Road Pay",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+            valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
+        },
+        {
+            field: "mileage",
+            headerName: "Mileage Pay",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+            valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
+        },
+        {
+            field: "cashTips",
+            headerName: "Cash Tips",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+            valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
+        },
+        {
+            field: "ccTips",
+            headerName: "CC Tips",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+            valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
+        },
+        {
+            field: "mileageCost",
+            headerName: "Mileage Cost",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+            valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
+        },
+        {
+            field: "averageRating",
+            headerName: "Average Rating",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            align: "right",
+        },
+        {
+            field: "actions",
+            type: "actions",
+            headerName: "Actions",
+            width: 100,
+            getActions: (params) => [
+                <GridActionsCellItem
+                    key="calculate"
+                    icon={<CalculateIcon />}
+                    label="Calculate"
+                    onClick={() => {
+                        setSelectedShift(params.row as Shift);
+                        setShowCalculateDialog(true);
+                    }}
+                />,
+            ],
+        },
+    ];
+
     const [activeFilter, setActiveFilter] = useState<DateFilter>("week");
     const [allRows, setAllRows] = useState(rows);
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [customStart, setCustomStart] = useState<Dayjs | null>(null);
     const [customEnd, setCustomEnd] = useState<Dayjs | null>(null);
+    const [selectedShift, setSelectedShift] = useState<Shift | null>(null);
+    const [showCalculateDialog, setShowCalculateDialog] = useState(false);
+    const [calculating, setCalculating] = useState(false);
 
     const { start, end } = getDateRange(
         activeFilter,
@@ -267,6 +290,37 @@ export default function ShiftDataGrid({ rows }: { rows: Shift[] }) {
         }
 
         setShowDatePicker(false);
+    }
+
+    /** Handles the calculation of shift data. */
+    async function handleCalculateShift(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (!selectedShift) return;
+
+        setCalculating(true);
+
+        try {
+            const formData = new FormData(event.currentTarget);
+
+            const response = await calculateShiftAction(selectedShift, formData);
+
+            if (!response.success || !response.data) {
+                throw new Error(response.message);
+            }
+
+            setAllRows((currentRows) =>
+                currentRows.map((row) => (row.id === response.data!.id ? response.data! : row)),
+            );
+
+            setShowCalculateDialog(false);
+            setSelectedShift(null);
+        } catch (error) {
+            console.error("Failed to calculate shift:", error);
+            alert(error instanceof Error ? error.message : "Failed to calculate shift.");
+        } finally {
+            setCalculating(false);
+        }
     }
 
     return (
@@ -482,6 +536,81 @@ export default function ShiftDataGrid({ rows }: { rows: Shift[] }) {
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => handleDateRangeSelection("custom")}>Done</Button>
+                </DialogActions>
+            </Dialog>
+
+            <Dialog
+                open={showCalculateDialog}
+                onClose={() => {
+                    if (!calculating) {
+                        setShowCalculateDialog(false);
+                        setSelectedShift(null);
+                    }
+                }}
+            >
+                <DialogTitle>Calculate Shift</DialogTitle>
+
+                <DialogContent>
+                    <form
+                        onSubmit={handleCalculateShift}
+                        id="calculate-shift-form"
+                        className="flex flex-col gap-2 pt-2"
+                    >
+                        <TextField
+                            name="storeHrs"
+                            label="Store Hours"
+                            type="number"
+                            defaultValue={selectedShift?.storeHrs ?? ""}
+                            slotProps={{
+                                htmlInput: {
+                                    step: "0.01",
+                                    min: 0,
+                                },
+                            }}
+                        />
+
+                        <TextField
+                            name="roadHrs"
+                            label="Road Hours"
+                            type="number"
+                            defaultValue={selectedShift?.roadHrs ?? ""}
+                            slotProps={{
+                                htmlInput: {
+                                    step: "0.01",
+                                    min: 0,
+                                },
+                            }}
+                        />
+
+                        <TextField
+                            name="miles"
+                            label="Miles"
+                            type="number"
+                            defaultValue={selectedShift?.miles ?? ""}
+                            slotProps={{
+                                htmlInput: {
+                                    step: "0.01",
+                                    min: 0,
+                                },
+                            }}
+                        />
+                    </form>
+                </DialogContent>
+
+                <DialogActions>
+                    <Button
+                        onClick={() => {
+                            setShowCalculateDialog(false);
+                            setSelectedShift(null);
+                        }}
+                        disabled={calculating}
+                    >
+                        Cancel
+                    </Button>
+
+                    <Button type="submit" form="calculate-shift-form" disabled={calculating}>
+                        {calculating ? "Calculating..." : "Calculate"}
+                    </Button>
                 </DialogActions>
             </Dialog>
         </div>
