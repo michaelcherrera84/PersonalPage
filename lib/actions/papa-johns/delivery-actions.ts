@@ -1,6 +1,10 @@
 "use server";
 
-import { createDeliveryService, updateDeliveryService } from "@/lib/services/papa-johns/delivery-service";
+import {
+    createDeliveryService,
+    deleteDeliveryService,
+    updateDeliveryService,
+} from "@/lib/services/papa-johns/delivery-service";
 import { getActiveShiftService } from "@/lib/services/papa-johns/shift-service";
 import { Delivery } from "@/db/schema";
 import { ActionResponse } from "@/lib/types/Response";
@@ -168,7 +172,7 @@ export async function addDeliveryAction(formData: FormData): Promise<ActionRespo
             ...data,
             shiftId: (await getActiveShiftService()).id,
             dateTime: new Date(),
-            address: data.address === "" ? null : data.address
+            address: data.address === "" ? null : data.address,
         };
 
         const newDelivery = await createDeliveryService(delivery);
@@ -209,6 +213,24 @@ export async function updateDeliveryAction(data: Delivery): Promise<ActionRespon
         return {
             success: false,
             message: `Failed to update delivery ${error instanceof Error && ":" + error.message}`,
+        };
+    }
+}
+
+/** Deletes a delivery with the given delivery ID. */
+export async function deleteDeliveryAction(deliveryId: number): Promise<ActionResponse<boolean>> {
+    try {
+        await deleteDeliveryService(deliveryId);
+
+        return {
+            success: true,
+            data: true,
+            message: "Delivery deleted successfully.",
+        };
+    } catch (error) {
+        return {
+            success: false,
+            message: `Failed to delete delivery ${error instanceof Error && ":" + error.message}`,
         };
     }
 }

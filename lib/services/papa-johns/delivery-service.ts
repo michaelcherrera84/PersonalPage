@@ -21,3 +21,8 @@ export async function updateDeliveryService(data: unknown): Promise<Delivery> {
     const [updated] = await db.update(delivery).set(validated).where(eq(delivery.id, validated.id)).returning();
     return updated;
 }
+
+/** Deletes a delivery with the given delivery ID. */
+export async function deleteDeliveryService(deliveryId: number) {
+    await db.delete(delivery).where(eq(delivery.id, deliveryId))
+}

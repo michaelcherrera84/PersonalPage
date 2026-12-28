@@ -1,10 +1,10 @@
 "use client";
 
 import { Delivery } from "@/db/schema";
-import { updateDeliveryAction } from "@/lib/actions/papa-johns/delivery-actions";
+import { deleteDeliveryAction, updateDeliveryAction } from "@/lib/actions/papa-johns/delivery-actions";
 import { Button, Paper } from "@mui/material";
-import { DataGrid, GridColDef } from "@mui/x-data-grid";
-import { useState } from "react";
+import { DataGrid, GridActionsCellItem, GridColDef, GridDeleteIcon } from "@mui/x-data-grid";
+import { useCallback, useState } from "react";
 
 type EditableDelivery = Omit<Delivery, "cashTip" | "ccTip" | "rating" | "address" | "cashPayment"> & {
     cashTip: number | string | null;
@@ -26,67 +26,82 @@ const timeFormatter = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Chicago",
 });
 
-const columns: GridColDef[] = [
-    {
-        field: "time",
-        headerName: "Time",
-        headerAlign: "center",
-        valueFormatter: (value) => timeFormatter.format(value),
-    },
-    {
-        field: "cashTip",
-        headerName: "Cash Tip",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-        valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
-    },
-    {
-        field: "ccTip",
-        headerName: "CC Tip",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-        valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
-    },
-    {
-        field: "rating",
-        headerName: "Rating",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-    },
-    {
-        field: "address",
-        headerName: "Address",
-        headerAlign: "center",
-        type: "string",
-        width: 250,
-        editable: true,
-        align: "left",
-    },
-    {
-        field: "cashPayment",
-        headerName: "Cash Payment",
-        headerAlign: "center",
-        type: "number",
-        width: 130,
-        editable: true,
-        align: "right",
-        valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
-    },
-];
-
 /** Renders editable delivery records for the selected shift. */
 export default function ShiftDeliveriesDataGrid({ rows }: { rows: Delivery[] }) {
     const [allRows, setAllRows] = useState(rows);
     const [updating, setUpdating] = useState(false);
+
+    const columns: GridColDef[] = [
+        {
+            field: "time",
+            headerName: "Time",
+            headerAlign: "center",
+            valueFormatter: (value) => timeFormatter.format(value),
+        },
+        {
+            field: "cashTip",
+            headerName: "Cash Tip",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+            valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
+        },
+        {
+            field: "ccTip",
+            headerName: "CC Tip",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+            valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
+        },
+        {
+            field: "rating",
+            headerName: "Rating",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+        },
+        {
+            field: "address",
+            headerName: "Address",
+            headerAlign: "center",
+            type: "string",
+            width: 250,
+            editable: true,
+            align: "left",
+        },
+        {
+            field: "cashPayment",
+            headerName: "Cash Payment",
+            headerAlign: "center",
+            type: "number",
+            width: 130,
+            editable: true,
+            align: "right",
+            valueFormatter: (value) => (value == null ? "" : currencyFormatter.format(value)),
+        },
+        {
+            field: "actions",
+            type: "actions",
+            headerName: "",
+            width: 100,
+            getActions: (params) => [
+                <GridActionsCellItem
+                    key="delete"
+                    icon={<GridDeleteIcon />}
+                    label="Delete"
+                    disabled={updating}
+                    onClick={() => handleDelete(params.id as number)}
+                />,
+            ],
+        },
+    ];
 
     /** Converts editable grid values to finite numbers, mapping blanks to null. */
     function toNumberOrNull(value: unknown): number | null {
@@ -130,6 +145,30 @@ export default function ShiftDeliveriesDataGrid({ rows }: { rows: Delivery[] }) 
         console.error("Failed to update delivery:", error);
         alert(error.message);
     }
+
+    /** Deletes the selected delivery. */
+    const handleDelete = useCallback(async (deliveryId: number) => {
+        if (!confirm("Are you sure you want to delete this delivery?")) {
+            return;
+        }
+
+        setUpdating(true);
+
+        try {
+            const response = await deleteDeliveryAction(deliveryId);
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            setAllRows((currentRows) => currentRows.filter((row) => row.id !== deliveryId));
+        } catch (error) {
+            console.error("Failed to delete delivery:", error);
+            alert(error instanceof Error ? error.message : "Failed to delete delivery.");
+        } finally {
+            setUpdating(false);
+        }
+    }, []);
 
     return (
         <div className="mt-8">
