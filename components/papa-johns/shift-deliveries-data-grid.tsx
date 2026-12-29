@@ -28,12 +28,9 @@ const timeFormatter = new Intl.DateTimeFormat("en-US", {
 
 /** Renders editable delivery records for the selected shift. */
 export default function ShiftDeliveriesDataGrid({ rows }: { rows: Delivery[] }) {
-    const [allRows, setAllRows] = useState(rows);
-    const [updating, setUpdating] = useState(false);
-
     const columns: GridColDef[] = [
         {
-            field: "time",
+            field: "dateTime",
             headerName: "Time",
             headerAlign: "center",
             valueFormatter: (value) => timeFormatter.format(value),
@@ -102,6 +99,9 @@ export default function ShiftDeliveriesDataGrid({ rows }: { rows: Delivery[] }) 
             ],
         },
     ];
+
+    const [allRows, setAllRows] = useState(rows);
+    const [updating, setUpdating] = useState(false);
 
     /** Converts editable grid values to finite numbers, mapping blanks to null. */
     function toNumberOrNull(value: unknown): number | null {
@@ -184,7 +184,7 @@ export default function ShiftDeliveriesDataGrid({ rows }: { rows: Delivery[] }) 
                     onProcessRowUpdateError={handleProcessRowUpdateError}
                     initialState={{
                         sorting: {
-                            sortModel: [{ field: "time", sort: "asc" }],
+                            sortModel: [{ field: "dateTime", sort: "asc" }],
                         },
                     }}
                 />
